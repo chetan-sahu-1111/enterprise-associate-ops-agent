@@ -74,7 +74,7 @@ jobs:
         run: docker compose config --quiet
 
       - name: Seed integration-test database
-        run: python scripts/seed_db.py
+        run: python -m scripts.seed_db
 
       - name: Run tests
         run: python -m pytest -q
