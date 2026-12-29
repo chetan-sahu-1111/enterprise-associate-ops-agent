@@ -1,16 +1,54 @@
 from datetime import date
+
 from faker import Faker
 from sqlalchemy import select
-from app.database import Base, engine, SessionLocal
-from app.models import Employee, LeaveBalance, Holiday, TravelRate
+
+from app.database import Base, SessionLocal, engine
+from app.models import Employee, Holiday, LeaveBalance, TravelRate
 
 fake = Faker()
 
 DEMO_EMPLOYEES = [
-    dict(emp_id="IND1001", full_name="Aarav Sharma", email="aarav.sharma@example.test", country="IN", city="Pune", grade="C1", department="Engineering", role="Associate"),
-    dict(emp_id="IND1002", full_name="Ananya Iyer", email="ananya.iyer@example.test", country="IN", city="Bengaluru", grade="C2", department="Human Resources", role="Senior Associate"),
-    dict(emp_id="USA1001", full_name="Noah Miller", email="noah.miller@example.test", country="US", city="Austin", grade="C1", department="Engineering", role="Associate"),
-    dict(emp_id="USA1002", full_name="Olivia Davis", email="olivia.davis@example.test", country="US", city="New York", grade="Manager", department="Finance", role="Manager"),
+    {
+        "emp_id": "IND1001",
+        "full_name": "Aarav Sharma",
+        "email": "aarav.sharma@example.test",
+        "country": "IN",
+        "city": "Pune",
+        "grade": "C1",
+        "department": "Engineering",
+        "role": "Associate",
+    },
+    {
+        "emp_id": "IND1002",
+        "full_name": "Ananya Iyer",
+        "email": "ananya.iyer@example.test",
+        "country": "IN",
+        "city": "Bengaluru",
+        "grade": "C2",
+        "department": "Human Resources",
+        "role": "Senior Associate",
+    },
+    {
+        "emp_id": "USA1001",
+        "full_name": "Noah Miller",
+        "email": "noah.miller@example.test",
+        "country": "US",
+        "city": "Austin",
+        "grade": "C1",
+        "department": "Engineering",
+        "role": "Associate",
+    },
+    {
+        "emp_id": "USA1002",
+        "full_name": "Olivia Davis",
+        "email": "olivia.davis@example.test",
+        "country": "US",
+        "city": "New York",
+        "grade": "Manager",
+        "department": "Finance",
+        "role": "Manager",
+    },
 ]
 
 HOLIDAYS = [
@@ -31,53 +69,107 @@ RATES = [
     ("US", "Austin", "meals", "USD", 65, "ALL"),
 ]
 
+
 def main():
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         employees = list(DEMO_EMPLOYEES)
         for i in range(20):
             country = "IN" if i % 2 == 0 else "US"
-            city = fake.random_element(["Pune", "Bengaluru"] if country == "IN" else ["Austin", "New York"])
-            emp_id = f"{country}F{i+1:04d}"
-            employees.append(dict(
-                emp_id=emp_id, full_name=fake.name(),
-                email=f"synthetic.{emp_id.lower()}@example.test",
-                country=country, city=city,
-                grade=fake.random_element(["C1", "C2", "Manager"]),
-                department=fake.random_element(["Engineering", "Human Resources", "Finance", "IT", "Operations"]),
-                role=fake.random_element(["Associate", "Senior Associate", "Manager"])
-            ))
+            city = fake.random_element(
+                ["Pune", "Bengaluru"] if country == "IN" else ["Austin", "New York"]
+            )
+            emp_id = f"{country}F{i + 1:04d}"
+            employees.append(
+                {
+                    "emp_id": emp_id,
+                    "full_name": fake.name(),
+                    "email": f"synthetic.{emp_id.lower()}@example.test",
+                    "country": country,
+                    "city": city,
+                    "grade": fake.random_element(["C1", "C2", "Manager"]),
+                    "department": fake.random_element(
+                        [
+                            "Engineering",
+                            "Human Resources",
+                            "Finance",
+                            "IT",
+                            "Operations",
+                        ]
+                    ),
+                    "role": fake.random_element(
+                        [
+                            "Associate",
+                            "Senior Associate",
+                            "Manager",
+                        ]
+                    ),
+                }
+            )
 
         for item in employees:
             obj = db.get(Employee, item["emp_id"])
             if obj is None:
                 db.add(Employee(**item))
                 db.flush()
-                for leave_type, entitlement in [("annual", 20), ("sick", 10), ("personal", 5)]:
-                    db.add(LeaveBalance(emp_id=item["emp_id"], leave_type=leave_type,
-                                        entitled_days=entitlement, used_days=fake.random_int(0, min(3, entitlement))))
+                for leave_type, entitlement in [
+                    ("annual", 20),
+                    ("sick", 10),
+                    ("personal", 5),
+                ]:
+                    db.add(
+                        LeaveBalance(
+                            emp_id=item["emp_id"],
+                            leave_type=leave_type,
+                            entitled_days=entitlement,
+                            used_days=fake.random_int(0, min(3, entitlement)),
+                        )
+                    )
             else:
                 for key, value in item.items():
                     setattr(obj, key, value)
 
         db.flush()
         for country, city, holiday_date, name in HOLIDAYS:
-            exists = db.scalar(select(Holiday).where(
-                Holiday.country == country, Holiday.city == city, Holiday.holiday_date == holiday_date
-            ))
+            exists = db.scalar(
+                select(Holiday).where(
+                    Holiday.country == country,
+                    Holiday.city == city,
+                    Holiday.holiday_date == holiday_date,
+                )
+            )
             if not exists:
-                db.add(Holiday(country=country, city=city, holiday_date=holiday_date, name=name))
+                db.add(
+                    Holiday(
+                        country=country, city=city, holiday_date=holiday_date, name=name
+                    )
+                )
 
         for country, city, expense_type, currency, amount, grade in RATES:
-            exists = db.scalar(select(TravelRate).where(
-                TravelRate.country == country, TravelRate.city == city,
-                TravelRate.expense_type == expense_type, TravelRate.grade_scope == grade
-            ))
+            exists = db.scalar(
+                select(TravelRate).where(
+                    TravelRate.country == country,
+                    TravelRate.city == city,
+                    TravelRate.expense_type == expense_type,
+                    TravelRate.grade_scope == grade,
+                )
+            )
             if not exists:
-                db.add(TravelRate(country=country, city=city, expense_type=expense_type,
-                                  currency=currency, daily_limit=amount, grade_scope=grade))
+                db.add(
+                    TravelRate(
+                        country=country,
+                        city=city,
+                        expense_type=expense_type,
+                        currency=currency,
+                        daily_limit=amount,
+                        grade_scope=grade,
+                    )
+                )
         db.commit()
-        print(f"Seed complete. Demo IDs: IND1001, IND1002, USA1001, USA1002. Total employee rows: {len(employees)}")
+        print(
+            f"Seed complete. Demo IDs: IND1001, IND1002, USA1001, USA1002. Total employee rows: {len(employees)}"
+        )
+
 
 if __name__ == "__main__":
     main()

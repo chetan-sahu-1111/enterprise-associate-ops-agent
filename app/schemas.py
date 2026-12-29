@@ -1,5 +1,7 @@
 from datetime import date
+
 from pydantic import BaseModel, Field, model_validator
+
 
 class ApplyLeaveRequest(BaseModel):
     emp_id: str = Field(min_length=3, max_length=20)
@@ -15,6 +17,7 @@ class ApplyLeaveRequest(BaseModel):
         if self.start_date < date.today():
             raise ValueError("Leave cannot be requested for a past date")
         return self
+
 
 class EscalationRequest(BaseModel):
     emp_id: str = Field(min_length=3, max_length=20)

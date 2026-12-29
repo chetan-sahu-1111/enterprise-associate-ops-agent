@@ -77,4 +77,4 @@ jobs:
         run: python scripts/seed_db.py
 
       - name: Run tests
-        run: pytest -q
+        run: python -m pytest -q

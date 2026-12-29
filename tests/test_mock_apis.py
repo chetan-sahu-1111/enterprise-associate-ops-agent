@@ -27,7 +27,9 @@ def test_leave_balance_is_seeded():
     body = response.json()
     assert body["emp_id"] == "IND1001"
     assert {item["leave_type"] for item in body["balances"]} == {
-        "annual", "sick", "personal"
+        "annual",
+        "sick",
+        "personal",
     }
 
 
